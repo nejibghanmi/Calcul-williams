@@ -55,7 +55,7 @@ def rang(JJ):
             res = JJ.pari_curve().ellrank(eff)
             cancel_alarm()
             best = (int(res[0]), int(res[1]), list(res[3]), "pari(effort %d)" % eff)
-            if best[0] == best[1] and len(best[2]) == best[0]:
+            if best[0] == best[1]:
                 return best
         except BaseException as err:
             cancel_alarm()
