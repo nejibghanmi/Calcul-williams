@@ -1,6 +1,13 @@
 # Points entiers des courbes C(alpha1,E,M,sigma) par reduction a des equations de Thue.
 # Usage : sage thue_uniforme.sage PART NPART   (alpha1 = 2, cas 1, E <= 40 : 110 triplets)
-import sys, time
+import sys, time, os, subprocess
+def signaler(ligne):
+    # depose la ligne en commentaire de l'issue 1 quand on tourne sur GitHub Actions
+    if os.environ.get("GH_TOKEN") and os.environ.get("GITHUB_REPOSITORY"):
+        try:
+            subprocess.run(["gh","api","repos/%s/issues/1/comments"%os.environ["GITHUB_REPOSITORY"],"-f","body="+ligne],capture_output=True,timeout=60)
+        except Exception:
+            pass
 def formes(A,E,M,sg):
     S.<a,b>=ZZ[]
     q1 = -4*sg*A*b*((M-1)*a + 2*sg*(A*E+sg)*b)
@@ -59,6 +66,8 @@ if __name__=="__main__" or True:
                 try:
                     alarm(lim); r=resout(2,E,2*e2,sg,flag); cancel_alarm()
                     ok=[s for s in r[2] if s[0]>=101]
-                    print((E,e2,sg),lab,r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3],flush=True)
+                    ligne=" ".join(map(str,[(E,e2,sg),lab,r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3]]))
+                    print(ligne,flush=True); signaler(ligne)
                 except BaseException as er:
-                    cancel_alarm(); print((E,e2,sg),lab,"INTERROMPU apres",lim,"s :",str(er)[:60],flush=True)
+                    cancel_alarm(); ligne=" ".join(map(str,[(E,e2,sg),lab,"INTERROMPU apres",lim,"s :",str(er)[:60]]))
+                    print(ligne,flush=True); signaler(ligne)
