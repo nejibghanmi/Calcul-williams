@@ -14,7 +14,7 @@ def formes(A,E,M,sg):
 def D_(A,E,M,sg,m,n,p):
     c=2*A*sg*E
     return M*n^2 - 4*A^2*(M-2)*p^2 + 8*A*sg*m*p - 4*A*sg*(n-c*m)*p + 4*A*sg*E*m^2
-def resout(A,E,M,sg):
+def resout(A,E,M,sg,flag=1):
     t0=time.time()
     S,q1,q2,q3,f,c,Delta=formes(A,E,M,sg)
     a,b=S.gens()
@@ -22,7 +22,7 @@ def resout(A,E,M,sg):
     fa=f1.subs(b=1)
     if fa.degree()!=4: return ("degre",Delta,[],0)
     irr = len(f1.factor())==1 and f1.factor()[0][1]==1
-    T=pari(fa).thueinit(1)
+    T=pari(fa).thueinit(flag)
     sols=set(); nk=0
     for d in divisors(Delta):
         k=2*sg*d^2
@@ -52,8 +52,13 @@ if __name__=="__main__" or True:
             for e2 in range(4,(5*E)//4+2,4):
                 if e2!=E and 4*e2<5*E+4:
                     for sg in (1,-1): tr.append((E,e2,sg))
+        from cysignals.alarm import alarm, cancel_alarm
         for i,(E,e2,sg) in enumerate(tr):
             if i%npart!=part: continue
-            r=resout(2,E,2*e2,sg)
-            ok=[s for s in r[2] if s[0]>=101]
-            print((E,e2,sg),r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3],flush=True)
+            for flag,lim,lab in ((0,1800,"GRH"),(1,5400,"inconditionnel")):
+                try:
+                    alarm(lim); r=resout(2,E,2*e2,sg,flag); cancel_alarm()
+                    ok=[s for s in r[2] if s[0]>=101]
+                    print((E,e2,sg),lab,r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3],flush=True)
+                except BaseException as er:
+                    cancel_alarm(); print((E,e2,sg),lab,"INTERROMPU apres",lim,"s :",str(er)[:60],flush=True)

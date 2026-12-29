@@ -1,5 +1,12 @@
 name: thue110
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: "liste JSON des parties"
+        default: "[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]"
+permissions:
+  contents: write
 jobs:
   thue:
     runs-on: ubuntu-latest
@@ -7,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+        part: ${{ fromJSON(github.event.inputs.parts) }}
     steps:
       - uses: actions/checkout@v4
       - uses: mamba-org/setup-micromamba@v2
@@ -23,9 +30,21 @@ jobs:
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          timeout 20400 sage thue_uniforme.sage ${{ matrix.part }} 20 2>&1 | tee thue_${{ matrix.part }}.txt || true
+          mkdir -p resultats
+          timeout 19800 sage thue_uniforme.sage ${{ matrix.part }} 20 2>&1 | tee resultats/thue_${{ matrix.part }}.txt || true
+      - name: Enregistrer les resultats
+        if: always()
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git fetch origin resultats-thue || true
+          git checkout -B resultats-thue
+          git reset --soft origin/resultats-thue 2>/dev/null || true
+          git add -f resultats/thue_${{ matrix.part }}.txt
+          git commit -m "resultats partie ${{ matrix.part }}" || true
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase origin resultats-thue 2>/dev/null; git push origin HEAD:resultats-thue && break; sleep $((RANDOM % 20 + 5)); done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: thue_${{ matrix.part }}
-          path: thue_${{ matrix.part }}.txt
+          path: resultats/thue_${{ matrix.part }}.txt
