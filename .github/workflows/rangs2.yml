@@ -1,0 +1,31 @@
+name: rangs2
+on: workflow_dispatch
+jobs:
+  rangs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: sage
+          create-args: >-
+            -c conda-forge
+            python=3.11
+            sage
+          init-shell: bash
+      - name: Calcul
+        shell: bash -el {0}
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          timeout 20400 sage rangs2.sage ${{ matrix.part }} 20 2>&1 | tee rangs_${{ matrix.part }}.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rangs_${{ matrix.part }}
+          path: rangs_${{ matrix.part }}.txt
