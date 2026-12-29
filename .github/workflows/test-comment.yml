@@ -1,0 +1,21 @@
+name: test-comment
+on: workflow_dispatch
+permissions:
+  contents: write
+  issues: write
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: commentaire
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "test depuis Actions $(date)" > r.txt
+          gh api repos/${{ github.repository }}/issues/1/comments -F body=@r.txt
+      - name: push
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git checkout -B resultats-test; date > t.txt; git add t.txt; git commit -m test
+          git push origin HEAD:resultats-test
