@@ -1,0 +1,35 @@
+name: thue-courbes
+on:
+  workflow_dispatch:
+    inputs:
+      courbes:
+        description: "liste JSON de triplets [E, e2, sigma]"
+        required: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  courbe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        c: ${{ fromJSON(github.event.inputs.courbes) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: sage
+          create-args: >-
+            -c conda-forge
+            python=3.11
+            sage
+          init-shell: bash
+      - name: Calcul
+        shell: bash -el {0}
+        env:
+          PYTHONUNBUFFERED: "1"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sage thue_uniforme.sage courbe ${{ matrix.c[0] }} ${{ matrix.c[1] }} ${{ matrix.c[2] }} 2>&1 | tail -n 5
