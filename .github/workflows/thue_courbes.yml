@@ -5,6 +5,9 @@ on:
       courbes:
         description: "liste JSON de triplets [E, e2, sigma]"
         required: true
+      flag:
+        description: "1 = certifie, 0 = sous GRH"
+        default: "1"
 permissions:
   contents: read
   issues: write
@@ -32,4 +35,4 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GH_TOKEN: ${{ github.token }}
         run: |
-          sage thue_uniforme.sage courbe ${{ matrix.c[0] }} ${{ matrix.c[1] }} ${{ matrix.c[2] }} 2>&1 | tail -n 5
+          sage thue_uniforme.sage courbe ${{ matrix.c[0] }} ${{ matrix.c[1] }} ${{ matrix.c[2] }} ${{ github.event.inputs.flag }} 2>&1 | tail -n 5

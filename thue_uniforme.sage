@@ -55,12 +55,14 @@ if __name__=="__main__" or True:
     elif len(sys.argv)>4 and sys.argv[1]=="courbe":
         from cysignals.alarm import alarm, cancel_alarm
         E,e2,sg=int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
+        fl=int(sys.argv[5]) if len(sys.argv)>5 else 1
+        lab="inconditionnel" if fl==1 else "GRH"
         try:
-            alarm(19000); r=resout(2,E,2*e2,sg,1); cancel_alarm()
+            alarm(19000); r=resout(2,E,2*e2,sg,fl); cancel_alarm()
             ok=[s for s in r[2] if s[0]>=101]
-            ligne=" ".join(map(str,[(E,e2,sg),"inconditionnel",r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3]]))
+            ligne=" ".join(map(str,[(E,e2,sg),lab,r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3]]))
         except BaseException as er:
-            cancel_alarm(); ligne=" ".join(map(str,[(E,e2,sg),"inconditionnel","INTERROMPU apres",19000,"s :",str(er)[:60]]))
+            cancel_alarm(); ligne=" ".join(map(str,[(E,e2,sg),lab,"INTERROMPU apres",19000,"s :",str(er)[:60]]))
         print(ligne,flush=True); signaler(ligne)
     elif len(sys.argv)>2:
         part=int(sys.argv[1]); npart=int(sys.argv[2])
