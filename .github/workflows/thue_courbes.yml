@@ -6,7 +6,7 @@ on:
         description: "liste JSON de triplets [E, e2, sigma]"
         required: true
       flag:
-        description: "1 = certifie, 0 = sous GRH"
+        description: "1 = certifie, 0 = sous GRH, 2 = tri local des d puis GRH puis certifie"
         default: "1"
 permissions:
   contents: read
@@ -35,4 +35,5 @@ jobs:
           PYTHONUNBUFFERED: "1"
           GH_TOKEN: ${{ github.token }}
         run: |
-          sage thue_uniforme.sage courbe ${{ matrix.c[0] }} ${{ matrix.c[1] }} ${{ matrix.c[2] }} ${{ github.event.inputs.flag }} 2>&1 | tail -n 5
+          if [ "${{ github.event.inputs.flag }}" = "2" ]; then MODE=courbe2; else MODE=courbe; fi
+          sage thue_uniforme.sage $MODE ${{ matrix.c[0] }} ${{ matrix.c[1] }} ${{ matrix.c[2] }} ${{ github.event.inputs.flag }} 2>&1 | tail -n 5

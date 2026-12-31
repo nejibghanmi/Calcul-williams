@@ -21,7 +21,54 @@ def formes(A,E,M,sg):
 def D_(A,E,M,sg,m,n,p):
     c=2*A*sg*E
     return M*n^2 - 4*A^2*(M-2)*p^2 + 8*A*sg*m*p - 4*A*sg*(n-c*m)*p + 4*A*sg*E*m^2
-def resout(A,E,M,sg,flag=1):
+# Elagage local des d (valide car (m,n,p1) est primitif : H(m,n,p1)=2*sigma) : d = pgcd(q1,q2,q3)(a,b) exactement (a,b premiers entre eux)
+# et f(a,b) = 2*sg*d^2 ; si l < borne_p (p1 > borne_p premier), v_l(q3) = v_l(d).
+def vals_possibles(q1,q2,q3,f,l,e,borne_p=25000):
+    S=f.parent(); a,b=S.gens()
+    v2=1 if l==2 else 0
+    useq3 = l<borne_p
+    res=set()
+    # deux cartes : (x:1), x dans Z_l ; (1:y), y dans l Z_l
+    cartes=[]
+    R=PolynomialRing(ZZ,'t'); t=R.gen()
+    cartes.append(([R(g.subs(a=t,b=1)) for g in (q1,q2,q3,f)], [(x,1) for x in range(l)]))
+    cartes.append(([R(g.subs(a=1,b=t)) for g in (q1,q2,q3,f)], [(0,1)]))
+    jmax=2*e+v2+3
+    def vv(n,j):
+        if n%(l^j)==0: return None
+        return ZZ(n).valuation(l)
+    for G,init in cartes:
+        pile=[(x0,j) for (x0,j) in init]
+        while pile:
+            x0,j=pile.pop()
+            V=[vv(g(x0),j) for g in G]
+            qd=[x for x in V[:3] if x is not None]
+            stat=None
+            if qd:
+                v=min(qd)
+                # min determine seulement si les q non determines sont >= j > v : oui
+                if useq3 and V[2]!=v: stat=False
+                elif V[3] is None:
+                    stat = False if j > v2+2*v else None
+                else:
+                    stat = (V[3]==v2+2*v)
+                if stat is True: res.add(v); continue
+                if stat is False: continue
+            if j>jmax: raise ValueError("profondeur",l,x0,j)
+            for s in range(l): pile.append((x0+s*l^j,j+1))
+    return sorted(res)
+
+def candidats(q1,q2,q3,f,Delta,borne_p=25000):
+    F=factor(Delta); Vs=[]
+    for l,e in F:
+        Vl=vals_possibles(q1,q2,q3,f,l,e,borne_p)
+        Vl=[v for v in Vl if v<=e]
+        Vs.append((l,Vl))
+    import itertools
+    ds=[prod(l^v for (l,_),v in zip(Vs,c)) for c in itertools.product(*[V for _,V in Vs])]
+    return sorted(ds),Vs
+
+def resout(A,E,M,sg,flag=1,elague=False):
     t0=time.time()
     S,q1,q2,q3,f,c,Delta=formes(A,E,M,sg)
     a,b=S.gens()
@@ -31,7 +78,8 @@ def resout(A,E,M,sg,flag=1):
     irr = len(f1.factor())==1 and f1.factor()[0][1]==1
     T=pari(fa).thueinit(flag)
     sols=set(); nk=0
-    for d in divisors(Delta):
+    liste_d = candidats(q1,q2,q3,f,Delta)[0] if elague else divisors(Delta)
+    for d in liste_d:
         k=2*sg*d^2
         if k%cont: continue
         nk+=1
@@ -47,11 +95,24 @@ def resout(A,E,M,sg,flag=1):
                     mm,nn,pp=[ZZ(t) for t in w]
                     assert D_(A,E,M,sg,mm,nn,pp)==0 and (nn-c*mm)*pp-E*mm^2==2*sg
                     sols.add((mm,nn,pp))
-    return ("irreductible" if irr else "reductible",Delta,sorted(sols),time.time()-t0)
+    return ("irreductible" if irr else "reductible",Delta,sorted(sols),time.time()-t0,len(liste_d))
 if __name__=="__main__" or True:
     if len(sys.argv)>1 and sys.argv[1]=="controle":
         for P in [5,7]:
             print("F p1 =",P,resout(3,(P-1)//2,3*(P+1)//2,1),flush=True)
+    elif len(sys.argv)>4 and sys.argv[1]=="courbe2":
+        # tri local des d, puis GRH (rapide) et ensuite calcul certifie
+        from cysignals.alarm import alarm, cancel_alarm
+        pari.allocatemem(2^30, 12*2^30)
+        E,e2,sg=int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
+        for fl,lab,dur in ((0,"GRH-elague",3600),(1,"inconditionnel-elague",17000)):
+            try:
+                alarm(dur); r=resout(2,E,2*e2,sg,fl,elague=True); cancel_alarm()
+                ok=[s for s in r[2] if s[0]>=101]
+                ligne=" ".join(map(str,[(E,e2,sg),lab,r[0],"Delta",r[1],"points",r[2],"avec m>=101 :",ok,"temps %.0fs"%r[3],"nb_d",r[4]]))
+            except BaseException as er:
+                cancel_alarm(); ligne=" ".join(map(str,[(E,e2,sg),lab,"INTERROMPU apres",dur,"s :",str(er)[:60]]))
+            print(ligne,flush=True); signaler(ligne)
     elif len(sys.argv)>4 and sys.argv[1]=="courbe":
         from cysignals.alarm import alarm, cancel_alarm
         E,e2,sg=int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4])
